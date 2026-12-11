@@ -38,9 +38,38 @@ jobs:
 
       - name: Adicionar microfone e travar tamanho da letra
         run: |
-          sed -i 's|<application|<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application|' android/app/src/main/AndroidManifest.xml
-          MAIN_JAVA=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
-          sed -i 's|}|    @Override\n    public void onStart() {\n        super.onStart();\n        getBridge().getWebView().getSettings().setTextZoom(100);\n    }\n}|' "$MAIN_JAVA"
+          python3 -c '
+          import glob
+
+          # 1. Libera microfone no AndroidManifest.xml
+          manifest_file = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_file, "r") as f:
+              texto = f.read()
+          permissoes = """    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <application"""
+          if "RECORD_AUDIO" not in texto:
+              texto = texto.replace("<application", permissoes, 1)
+          with open(manifest_file, "w") as f:
+              f.write(texto)
+
+          # 2. Trava o tamanho da letra no MainActivity.java
+          for arquivo in glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True):
+              with open(arquivo, "r") as f:
+                  java = f.read()
+              metodo = """
+              @Override
+              public void onStart() {
+                  super.onStart();
+                  getBridge().getWebView().getSettings().setTextZoom(100);
+              }
+          }"""
+              java = java.rstrip()
+              if java.endswith("}"):
+                  java = java[:-1] + metodo
+              with open(arquivo, "w") as f:
+                  f.write(java)
+          '
 
       - name: Compilar o APK (Debug)
         run: |
@@ -53,4 +82,4 @@ jobs:
         with:
           name: app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
+
