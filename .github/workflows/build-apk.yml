@@ -36,6 +36,12 @@ jobs:
           npx cap add android || true
           npx cap sync android
 
+      - name: Adicionar microfone e travar tamanho da letra
+        run: |
+          sed -i 's|<application|<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application|' android/app/src/main/AndroidManifest.xml
+          MAIN_JAVA=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          sed -i 's|}|    @Override\n    public void onStart() {\n        super.onStart();\n        getBridge().getWebView().getSettings().setTextZoom(100);\n    }\n}|' "$MAIN_JAVA"
+
       - name: Compilar o APK (Debug)
         run: |
           cd android
